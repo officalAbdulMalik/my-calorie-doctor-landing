@@ -34,22 +34,27 @@ const shots = {
   scanResult: {
     file: '/screenshots/scan-result.png',
     label: 'Scan result',
-    alt: 'Scan result with calories, macros and ingredients',
+    alt: 'Scan result for a salad bowl: 450 kcal, each ingredient labelled, a "Fits your plan" check and protein, carb and fat totals',
   },
   search: {
     file: '/screenshots/search.png',
     label: 'Search Food',
-    alt: 'Search Food with AI results showing portion, calories and protein for each match',
+    alt: 'Search Food results for chicken biryani, each with portion, calories, protein, carbs and fat',
   },
   plan: {
     file: '/screenshots/plan.png',
     label: 'Goals & targets',
     alt: 'Profile screen with daily calorie, protein, carb and fat targets',
   },
+  nextMeal: {
+    file: '/screenshots/next-meal.png',
+    label: 'What to eat next',
+    alt: 'Home screen suggesting what to eat next based on the calories left today',
+  },
   progress: {
     file: '/screenshots/progress.png',
     label: 'Progress',
-    alt: 'Progress screen with streak, weight, average calories, BMI and progress photos',
+    alt: 'Progress screen with a weekly calorie chart against the daily goal, daily average and logging streak',
   },
 } satisfies Record<string, Screenshot>;
 
@@ -124,7 +129,7 @@ const whyItems: WhyItem[] = [
     title: 'What to eat next',
     copy: 'Meal ideas that fit the calories and macros you have left today, so the next decision is an easy one.',
     icon: 'sparkles',
-    shot: shots.dashboard,
+    shot: shots.nextMeal,
     photo: '/images/hero-bowl.jpg',
   },
   {
