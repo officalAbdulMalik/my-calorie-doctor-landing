@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const distDir = join(scriptDir, '../dist');
-const routes = ['contact-support'];
+const routes = ['contact-support', 'privacy', 'terms'];
 
 await Promise.all(
   routes.map(async (route) => {

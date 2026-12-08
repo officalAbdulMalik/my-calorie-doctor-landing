@@ -1,5 +1,7 @@
 import './styles.css';
 import QRCode from 'qrcode';
+import privacyText from './legal/privacy.txt?raw';
+import termsText from './legal/terms.txt?raw';
 
 // ---------------------------------------------------------------------------
 // Content
@@ -10,8 +12,12 @@ const supportEmail = 'support@Mycaloriedoctor.com';
 const appStoreUrl = 'https://apps.apple.com/us/app/Mycaloriedoctor/id6765860622';
 const googlePlayUrl =
   'https://play.google.com/store/apps/details?id=com.mycaloriedoctor.nutrition.aiscan&pcampaignid=web_share';
-const privacyUrl = 'https://sites.google.com/view/www-Mycaloriedoctor-vom/privacy-policy';
-const termsUrl = 'https://sites.google.com/view/www-Mycaloriedoctor-vom/terms-conditions';
+// Hosted on this site so the OAuth consent screen's links stay on
+// mycaloriedoctor.com. The original Google Sites copies are still live at
+// sites.google.com/view/www-Mycaloriedoctor-vom/privacy-policy and
+// .../terms-conditions; keep both versions in sync when the text changes.
+const privacyUrl = '/privacy';
+const termsUrl = '/terms';
 
 /**
  * Real screenshots from the app, dropped into `public/screenshots/`.
@@ -264,8 +270,8 @@ const footer = () => `
         </nav>
         <nav class="footer-column" aria-label="Legal links">
           <h3>Legal</h3>
-          <a href="${privacyUrl}" target="_blank" rel="noopener">Privacy Policy</a>
-          <a href="${termsUrl}" target="_blank" rel="noopener">Terms &amp; Conditions</a>
+          <a href="${privacyUrl}">Privacy Policy</a>
+          <a href="${termsUrl}">Terms &amp; Conditions</a>
         </nav>
         <div class="footer-column">
           <h3>Support</h3>
@@ -499,6 +505,61 @@ const contactSupportPage = () => `
   ${footer()}
 `;
 
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Escapes a line of policy text and turns URLs and email addresses into links. */
+const inline = (text: string) =>
+  escapeHtml(text).replace(
+    /(https?:\/\/[^\s]+[^\s.,)])|([\w.+-]+@[\w-]+\.[\w.]+[\w])/g,
+    (match, url: string | undefined) =>
+      url
+        ? `<a href="${url}" target="_blank" rel="noopener">${match}</a>`
+        : `<a href="mailto:${match}">${match}</a>`,
+  );
+
+/**
+ * Renders the plain-text policy files in src/legal: `#1 ` and `#2 ` start
+ * headings, `- ` starts a list item, the first line is the "Last Updated"
+ * date, and every other line is a paragraph.
+ */
+const legalBody = (source: string) => {
+  const lines = source.split('\n').map((line) => line.trim()).filter(Boolean);
+  const [updated, ...rest] = lines;
+  const html: string[] = [`<p class="legal-updated">${inline(updated)}</p>`];
+  let list: string[] = [];
+  const flush = () => {
+    if (list.length) html.push(`<ul>${list.join('')}</ul>`);
+    list = [];
+  };
+  for (const line of rest) {
+    if (line.startsWith('- ')) {
+      list.push(`<li>${inline(line.slice(2))}</li>`);
+      continue;
+    }
+    flush();
+    if (line.startsWith('#1 ')) html.push(`<h2>${inline(line.slice(3))}</h2>`);
+    else if (line.startsWith('#2 ')) html.push(`<h3>${inline(line.slice(3))}</h3>`);
+    else html.push(`<p>${inline(line)}</p>`);
+  }
+  flush();
+  return html.join('');
+};
+
+const legalPage = (title: string, source: string) => `
+  ${header('solid')}
+
+  <main class="legal-page">
+    <article class="container legal-article">
+      <p class="eyebrow">Legal</p>
+      <h1>${title}</h1>
+      ${legalBody(source)}
+    </article>
+  </main>
+
+  ${footer()}
+`;
+
 // ---------------------------------------------------------------------------
 // Behaviour
 // ---------------------------------------------------------------------------
@@ -677,11 +738,17 @@ const render = () => {
   cleanups.forEach((cleanup) => cleanup());
   cleanups = [];
 
-  const isSupport = window.location.pathname.replace(/\/$/, '') === '/contact-support';
-  app.innerHTML = isSupport ? contactSupportPage() : landingPage();
-  document.title = isSupport
-    ? `Contact Support | ${brand}`
-    : `${brand} | AI-Powered Nutrition Tracking`;
+  const path = window.location.pathname.replace(/\/$/, '');
+  const page =
+    path === '/contact-support'
+      ? { html: contactSupportPage(), title: `Contact Support | ${brand}` }
+      : path === privacyUrl
+        ? { html: legalPage('Privacy Policy', privacyText), title: `Privacy Policy | ${brand}` }
+        : path === termsUrl
+          ? { html: legalPage('Terms and Conditions', termsText), title: `Terms and Conditions | ${brand}` }
+          : { html: landingPage(), title: `${brand} | AI-Powered Nutrition Tracking` };
+  app.innerHTML = page.html;
+  document.title = page.title;
 
   // The first PageView is sent by the base code; later client-side
   // navigations would otherwise go unseen.
